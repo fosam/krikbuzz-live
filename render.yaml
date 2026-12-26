@@ -1,0 +1,47 @@
+services:
+  - type: web
+    name: krikbuzz-live-backend
+    runtime: docker
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    plan: free
+    envVars:
+      - key: SPRING_DATASOURCE_URL
+        fromDatabase:
+          name: krikbuzz-db
+          property: connectionString
+      - key: SPRING_DATASOURCE_USERNAME
+        fromDatabase:
+          name: krikbuzz-db
+          property: user
+      - key: SPRING_DATASOURCE_PASSWORD
+        fromDatabase:
+          name: krikbuzz-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SIMULATOR_ENABLED
+        value: "true"
+      - key: GEMINI_API_KEY
+        sync: false
+
+  - type: web
+    name: krikbuzz-live-frontend
+    runtime: static
+    buildCommand: cd frontend && npm install && npm run build
+    staticPublishPath: frontend/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE
+        sync: false
+      - key: VITE_WS_BASE
+        sync: false
+
+databases:
+  - name: krikbuzz-db
+    databaseName: krikbuzz
+    user: krikbuzz
+    plan: free
